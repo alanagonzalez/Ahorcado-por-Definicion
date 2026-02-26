@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ahorcado por Definición</title>
+
+<style>
+body{
+    margin:0;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #141e30, #243b55);
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    overflow: hidden;
+}
+
+.main-container{
+    display: flex;
+    gap: 60px;
+    align-items: center;
+    background: rgba(255,255,255,0.05);
+    padding: 40px;
+    border-radius: 20px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+}
+
+canvas{
+    background: white;
+    border-radius: 12px;
+}
+
+.content{
+    width: 350px;
+}
+
+h1{
+    margin-top:0;
+}
+
+.definition{
+    margin: 15px 0;
+    font-style: italic;
+}
+
+.round{
+    font-size:14px;
+    opacity:0.8;
+}
+
+input{
+    width: 100%;
+    padding: 12px;
+    border-radius: 8px;
+    border: none;
+    margin-bottom: 15px;
+}
+
+button{
+    width: 100%;
+    padding: 12px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+button:first-of-type{
+    background-color: #00c9a7;
+    color: white;
+}
+
+button:last-of-type{
+    background-color: #ff6b6b;
+    color: white;
+}
+
+.message{
+    margin-top: 15px;
+    font-weight: bold;
+    min-height: 25px;
+}
+
+.confetti{
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    top: -10px;
+    animation: fall 3s linear forwards;
+}
+
+@keyframes fall{
+    to{
+        transform: translateY(100vh) rotate(720deg);
+        opacity: 0;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="main-container">
+
+    <canvas id="hangmanCanvas" width="220" height="260"></canvas>
+
+    <div class="content">
+        <h1>Ahorcado por Definición</h1>
+        <p id="definition" class="definition"></p>
+
+        <input type="text" id="guessInput" placeholder="Escribe la palabra completa">
+        <button onclick="checkWord()">Responder</button>
+        <button onclick="newGame()">Reiniciar Juego</button>
+
+        <div id="message" class="message"></div>
+    </div>
+
+</div>
+
+<script>
+const words = [
+    { word: "literario", definition: "Tipo de texto con intención artística." },
+    { word: "plurisemia", definition: "Capacidad de tener varios significados." },
+    { word: "texto lírico", definition: "Expresa emociones y sentimientos." },
+    { word: "texto dramático", definition: "Se escribe para ser representado en el teatro." },
+    { word: "narrador en segunda persona", definition: "Tipo de narrador que habla usando “tú”." },
+    { word: "narrador omnisciente", definition: "Narrador que conoce todo sobre los personajes." },
+    { word: "accion", definition: "Uno de los elementos principales de la narración; lo que sucede en la historia." },
+    { word: "técnicas narrativas", definition: "Recursos que usa el autor para contar la historia." },
+    { word: "texto implícito", definition: "Información que no se dice directamente, pero se sobreentiende." },
+    { word: "texto explicito", definition: "Información que se expresa de forma clara y directa." },
+    { word: "modelo actancial de greimas", definition:"Modelo que explica las funciones de los personajes en una historia."}
+];
+
+let currentIndex = 0;
+let errors = 0;
+const maxErrors = 6;
+
+const canvas = document.getElementById("hangmanCanvas");
+const ctx = canvas.getContext("2d");
+
+function newGame(){
+    currentIndex = 0;
+    startRound();
+}
+
+function startRound(){
+    if(currentIndex >= words.length){
+        document.getElementById("message").textContent = "🏁 Juego finalizado.";
+        document.getElementById("definition").textContent = "";
+        document.getElementById("roundInfo").textContent = "";
+        return;
+    }
+
+    errors = 0;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    drawBase();
+
+    document.getElementById("roundInfo").textContent =
+        "Definición " + (currentIndex+1) + " de " + words.length;
+
+    document.getElementById("definition").textContent =
+        words[currentIndex].definition;
+
+    document.getElementById("message").textContent = "";
+    document.getElementById("guessInput").value = "";
+}
+
+function drawBase(){
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "black";
+    ctx.beginPath();
+    ctx.moveTo(10,240);
+    ctx.lineTo(200,240);
+    ctx.moveTo(50,240);
+    ctx.lineTo(50,20);
+    ctx.lineTo(140,20);
+    ctx.lineTo(140,40);
+    ctx.stroke();
+}
+
+function drawHangman(){
+    switch(errors){
+        case 1: ctx.beginPath(); ctx.arc(140,60,20,0,Math.PI*2); ctx.stroke(); break;
+        case 2: ctx.beginPath(); ctx.moveTo(140,80); ctx.lineTo(140,150); ctx.stroke(); break;
+        case 3: ctx.beginPath(); ctx.moveTo(140,100); ctx.lineTo(110,120); ctx.stroke(); break;
+        case 4: ctx.beginPath(); ctx.moveTo(140,100); ctx.lineTo(170,120); ctx.stroke(); break;
+        case 5: ctx.beginPath(); ctx.moveTo(140,150); ctx.lineTo(115,190); ctx.stroke(); break;
+        case 6: ctx.beginPath(); ctx.moveTo(140,150); ctx.lineTo(165,190); ctx.stroke(); break;
+    }
+}
+
+function checkWord(){
+    const guess = document.getElementById("guessInput").value.toLowerCase().trim();
+    if(!guess) return;
+
+    if(guess === words[currentIndex].word){
+        document.getElementById("message").textContent = "🎉 ¡Correcto!";
+        celebrate();
+        currentIndex++;
+        setTimeout(startRound, 2500);
+    }else{
+        errors++;
+        drawHangman();
+        if(errors >= maxErrors){
+            document.getElementById("message").textContent =
+                "💀 Era: " + words[currentIndex].word;
+            currentIndex++;
+            setTimeout(startRound, 2500);
+        }else{
+            document.getElementById("message").textContent =
+                "❌ Intentos restantes: " + (maxErrors - errors);
+        }
+    }
+
+    document.getElementById("guessInput").value = "";
+}
+
+function celebrate(){
+    const audio = new Audio("https://www.soundjay.com/human/applause-8.mp3");
+    audio.play();
+
+    for(let i=0;i<80;i++){
+        const confetti = document.createElement("div");
+        confetti.classList.add("confetti");
+        confetti.style.left = Math.random()*100 + "vw";
+        confetti.style.backgroundColor =
+            `hsl(${Math.random()*360},100%,50%)`;
+        confetti.style.animationDuration = (Math.random()*2+2)+"s";
+        document.body.appendChild(confetti);
+        setTimeout(()=>confetti.remove(),3000);
+    }
+}
+
+newGame();
+</script>
+
+</body>
+</html>
